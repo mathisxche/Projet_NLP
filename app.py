@@ -2,7 +2,7 @@ import streamlit as st
 from recommender import SemanticMovieRecommender
 
 st.set_page_config(
-    page_title="CinéSense NLP - Recommandation Sémantique",
+    page_title="Recommandation de films grâce à l'analyse sémantique",
     page_icon="🎬",
     layout="wide"
 )
