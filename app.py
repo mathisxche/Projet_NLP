@@ -1,45 +1,37 @@
 import streamlit as st
 from recommender import SemanticMovieRecommender
 
+# Configuration de la mise en page de l'interface utilisateur Streamlit
 st.set_page_config(
-    page_title="Recommandation de films grâce à l'analyse sémantique",
+    page_title="Recommandation de films avec analyse sémantique",
     page_icon="🎬",
     layout="wide"
 )
 
+# Mise en cache du chargement du modèle Transformer pour optimiser la mémoire et le temps de réponse
 @st.cache_resource
 def load_recommender():
-    return SemanticMovieRecommender("290_movies.csv")
+    return SemanticMovieRecommender("movies.csv")
 
 recommender = load_recommender()
 
+# --- BARRE LATÉRALE (SIGNATURE & INFO) ---
+with st.sidebar:
+    st.markdown("### 👤 Auteurs du Projet")
+    st.info("**Réalisé par :** CAUCHIE Mathis, CHEVALIER Paul, DELOISON Ferdinand, MOUSSOUNI Elias")
+
 # --- EN-TÊTE ---
-st.title("🎬 CinéSense NLP : Recommandation Sémantique de Films")
+st.title("Recommandation de films avec analyse sémantique")
 st.markdown(
-    "Décrivez le film dont vous avez envie en **langage naturel**. "
+    "Décrivez le film dont vous avez envie en langage naturel. "
     "Notre moteur NLP analyse le sens profond de vos attentes pour vous proposer les **3 films les plus pertinents** avec une explication détaillée."
 )
-# --- AFFICHAGE DU DATASET & CHOIX DU NOMBRE DE FILMS ---
-total_movies = len(recommender.df)
-st.info(f"📚 **Catalogue chargé :** {total_movies} films disponibles dans la base de données.")
-
-if total_movies > 50:
-    max_movies_choice = st.slider(
-        "Sur combien de films souhaitez-vous que le modèle effectue sa recherche ?",
-        min_value=50,
-        max_value=total_movies,
-        value=total_movies,
-        step=10
-    )
-else:
-    max_movies_choice = total_movies
-    st.caption(f"Le modèle effectuera sa recherche sur l'ensemble des {total_movies} films disponibles.")
 
 st.divider()
 
-# --- FORMULAIRE UTILISATEUR ---
+# --- FORMULAIRE ENTRÉES UTILISATEUR ---
 with st.form("user_preferences_form"):
-    st.subheader("1. Décrivez votre envie en texte libre")
+    st.subheader("1. Décrivez votre envie en texte libre (Requête libre)")
     free_text = st.text_area(
         "Quel genre d'histoire ou d'expérience recherchez-vous ?",
         placeholder="Ex : J'aimerais regarder un film de science-fiction émouvant qui explore les relations humaines, l'intelligence artificielle et l'avenir de la société.",
@@ -49,7 +41,7 @@ with st.form("user_preferences_form"):
     col1, col2 = st.columns(2)
 
     with col1:
-        st.subheader("2. Genres & Thèmes")
+        st.subheader("2. Genres & Thèmes (Filtres thématiques)")
         selected_genres = st.multiselect(
             "Genres préférés",
             ["Science-Fiction", "Drame", "Thriller", "Romance", "Comédie",
@@ -60,7 +52,7 @@ with st.form("user_preferences_form"):
             placeholder="Ex : intelligence artificielle, amitié, vengeance, écologie, famille..."
         )
 
-        st.subheader("3. Humeur & Atmosphère")
+        st.subheader("3. Humeur & Atmosphère (Composante émotionnelle)")
         selected_moods = st.multiselect(
             "Quelle ambiance émotionnelle recherchez-vous ?",
             ["Émouvant", "Tendu", "Sombre", "Joyeux", "Poétique", "Mélancolique",
@@ -68,7 +60,7 @@ with st.form("user_preferences_form"):
         )
 
     with col2:
-        st.subheader("4. Période & Cadre")
+        st.subheader("4. Période & Cadre Temporel")
         period_choice = st.selectbox(
             "Période historique ou cadre préféré",
             [
@@ -84,7 +76,7 @@ with st.form("user_preferences_form"):
             ]
         )
 
-        st.subheader("5. Questions guidées sur le style narratif")
+        st.subheader("5. Style Narratif & Rythme")
         pace = st.radio(
             "Quel rythme préférez-vous ?",
             ["Peu importe", "Lent et contemplatif", "Équilibré et classique", "Rapide, intense et rythmé"],
@@ -104,9 +96,9 @@ with st.form("user_preferences_form"):
 
     submitted = st.form_submit_button("🔍 Trouver mes 3 films recommandés", type="primary", use_container_width=True)
 
-# --- TRAITEMENT ET AFFICHAGE DES RÉSULTATS ---
+# --- EXÉCUTION DE L'ALGORITHME ET AFFICHAGE ---
 if submitted:
-    # Construction des requêtes textuelles par catégorie
+    # Normalisation et fusion des inputs textuels pour correspondre aux structures sémantiques
     genres_themes_query = " ".join(selected_genres) + " " + custom_themes
     mood_query = ", ".join(selected_moods)
 
@@ -119,21 +111,21 @@ if submitted:
         style_parts.append("Style : " + ", ".join(narrative_pref))
     style_period_query = " | ".join(style_parts)
 
+    # Validation qu'au moins un élément sémantique soit spécifié
     if not any([free_text.strip(), genres_themes_query.strip(), mood_query.strip(), style_period_query.strip()]):
-        st.warning("Veuillez remplir au moins un champ (par exemple la description en texte libre) pour lancer l'analyse.")
+        st.warning("Veuillez remplir au moins un champ pour lancer le calcul de similarité sémantique.")
     else:
-        with st.spinner("Analyse sémantique et calcul des similarités en cours..."):
+        with st.spinner("Analyse sémantique vectorielle et calcul des proximités en cours... "):
             recommendations = recommender.recommend(
                 free_text=free_text,
                 genres_themes=genres_themes_query,
                 mood=mood_query,
                 style_period=style_period_query,
-                top_k=3,
-                max_movies=max_movies_choice
+                top_k=3
             )
 
         st.divider()
-        st.header("🏆 Top 3 des films recommandés pour vous")
+        st.header("🏆 Top 3 des films recommandés")
 
         for rank, movie in enumerate(recommendations, start=1):
             score_pct = int(round(movie["FinalScore"] * 100))
@@ -144,7 +136,7 @@ if submitted:
                     st.subheader(f"#{rank} — {movie['Title']}")
                     st.caption(f"📂 {movie['Category']}  |  🕰️ {movie['Period']}  |  🎭 {movie['Mood']}")
                 with score_col:
-                    st.metric(label="Affinité globale", value=f"{score_pct}%")
+                    st.metric(label="Affinité sémantique", value=f"{score_pct}%")
 
                 st.write(f"**Synopsis :** {movie['Synopsis']}")
 
@@ -155,7 +147,7 @@ if submitted:
                 with info_col2:
                     st.markdown(f"**Mots-clés :** `{movie['Keywords']}`")
 
-                # --- SECTION EXPLICABILITÉ ---
+                # --- AFFICHAGE DE L'EXPLICABILITÉ NLP ---
                 with st.expander("🔎 Pourquoi ce film vous est-il recommandé ? (Explicabilité NLP)", expanded=(rank == 1)):
                     st.info(
                         f"Ce film se distingue particulièrement sur l'axe **{movie['BestAxis']}**, "
