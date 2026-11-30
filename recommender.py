@@ -11,7 +11,7 @@ class SemanticMovieRecommender:
     pour projeter les dimensions textuelles des films (Synopsis, Genres, Ambiance, Style)
     dans des espaces vectoriels denses distincts, permettant une recherche multicritère performante.
     """
-    def __init__(self, csv_path: str = "movies.csv", model_name: str = "paraphrase-multilingual-MiniLM-L12-v2"):
+    def __init__(self, csv_path: str = "290_movies.csv", model_name: str = "paraphrase-multilingual-MiniLM-L12-v2"):
         self.df = pd.read_csv(csv_path)
         # Chargement du modèle de langage pré-entraîné multilingue
         self.model = SentenceTransformer(model_name)
